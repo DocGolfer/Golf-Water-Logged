@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Roganstown Waterlogging Predictor</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    :root {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: #111827;
+      background: #f3f4f6;
+    }
+    body {
+      margin: 0;
+      padding: 0;
+    }
+    .page {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 1.5rem;
+    }
+    h1 {
+      font-size: 1.6rem;
+      margin-bottom: 0.25rem;
+    }
+    h2 {
+      font-size: 1.1rem;
+      margin-top: 1.5rem;
+      margin-bottom: 0.5rem;
+    }
+    p {
+      margin: 0.25rem 0;
+      font-size: 0.9rem;
+      color: #4b5563;
+    }
+    .card {
+      background: #ffffff;
+      border-radius: 0.75rem;
+      padding: 1rem 1.25rem;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.05);
+      margin-top: 1rem;
+    }
+    .grid {
+      display: grid;
+      gap: 0.75rem;
+    }
+    @media (min-width: 768px) {
+      .grid-3 {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+    label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      display: block;
+      margin-bottom: 0.15rem;
+    }
+    input[type="number"],
+    input[type="date"] {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 0.35rem 0.45rem;
+      font-size: 0.9rem;
+      border-radius: 0.4rem;
+      border: 1px solid #d1d5db;
+      outline: none;
+    }
+    input[type="number"]:focus,
+    input[type="date"]:focus {
+      border-color: #2563eb;
+      box-shadow: 0 0 0 1px rgba(37, 99, 235, 0.2);
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 9999px;
+      border: 1px solid #111827;
+      padding: 0.4rem 1.1rem;
+      font-size: 0.9rem;
+      font-weight: 600;
+      background: #111827;
+      color: #f9fafb;
+      cursor: pointer;
+      margin-top: 0.5rem;
+    }
+    .btn-secondary {
+      background: transparent;
+      color: #111827;
+      margin-left: 0.5rem;
+    }
+    .btn:hover {
+      opacity: 0.9;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+      margin-top: 0.5rem;
+    }
+    th, td {
+      border: 1px solid #e5e7eb;
+      padding: 0.35rem 0.4rem;
+      text-align: left;
+    }
+    th {
+      background: #f9fafb;
+      font-weight: 600;
+    }
+    td.num {
+      text-align: right;
+      white-space: nowrap;
+    }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.1rem 0.5rem;
+      border-radius: 9999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .chip-open {
+      background: #dcfce7;
+      color: #166534;
+    }
+    .chip-risk {
+      background: #fef3c7;
+      color: #92400e;
+    }
+    .chip-closed {
+      background: #fee2e2;
+      color: #991b1b;
+    }
+    .small {
+      font-size: 0.8rem;
+      color: #6b7280;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.1rem 0.5rem;
+      border-radius: 9999px;
+      font-size: 0.75rem;
+      background: #eff6ff;
+      color: #1d4ed8;
+      margin-right: 0.25rem;
+      margin-top: 0.25rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <h1>Roganstown Waterlogging Predictor</h1>
+    <p>
+      Estimate whether <strong>Roganstown Golf Club</strong> will be
+      <strong>Open</strong>, at <strong>Risk of closure</strong>, or
+      <strong>Likely closed</strong> over the next 7 days based on
+      forecast rainfall at Dublin Airport.
+    </p>
+
+    <div class="card">
+      <h2>1. Course saturation & dates</h2>
+      <div class="grid grid-3">
+        <div>
+          <label for="rwiStart">Initial Waterlogging Index (today)</label>
+          <input type="number" id="rwiStart" step="0.1" value="18" />
+          <p class="small">
+            5–8 = fairly dry, 10–14 = soft, 15–20 = very wet, 20+ = saturated.
+          </p>
+        </div>
+        <div>
+          <label for="startDate">Date for Day 1</label>
+          <input type="date" id="startDate" />
+          <p class="small">Usually tomorrow's date.</p>
+        </div>
+        <div>
+          <label>Model (advanced)</label>
+          <div>
+            <span class="pill">Decay: <span id="decayDisplay">0.75</span></span>
+            <span class="pill">Risk ≥ <span id="riskDisplay">15</span></span>
+            <span class="pill">Closed ≥ <span id="closedDisplay">22</span></span>
+          </div>
+          <p class="small">
+            These values are tuned from 2025 closures at Roganstown.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>2. Enter 7-day rainfall forecast (mm)</h2>
+      <p class="small">
+        Use daily rainfall totals (mm) from Met Éireann / Meteoblue / Windy
+        for the Dublin Airport area.
+      </p>
+      <table>
+        <thead>
+          <tr>
+            <th>Day</th>
+            <th>Date</th>
+            <th>Rainfall forecast (mm)</th>
+          </tr>
+        </thead>
+        <tbody id="rainTableBody">
+          <!-- rows injected by JS -->
+        </tbody>
+      </table>
+      <button class="btn" id="calcBtn">Calculate prediction</button>
+      <button class="btn btn-secondary" id="clearBtn">Clear rainfall</button>
+    </div>
+
+    <div class="card">
+      <h2>3. Prediction</h2>
+      <p class="small">
+        The waterlogging index (RWI) carries forward each day:
+        <code>RWI = 0.75 × previous RWI + rainfall</code>.
+      </p>
+      <table>
+        <thead>
+          <tr>
+            <th>Day</th>
+            <th>Date</th>
+            <th class="num">Rain (mm)</th>
+            <th class="num">RWI</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="resultBody">
+          <!-- results injected by JS -->
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    // Config (same as Excel model)
+    const DECAY = 0.75;
+    const RISK_THRESHOLD = 15;
+    const CLOSED_THRESHOLD = 22;
+
+    document.getElementById("decayDisplay").textContent = DECAY.toString();
+    document.getElementById("riskDisplay").textContent = RISK_THRESHOLD.toString();
+    document.getElementById("closedDisplay").textContent = CLOSED_THRESHOLD.toString();
+
+    const rainTableBody = document.getElementById("rainTableBody");
+    const resultBody = document.getElementById("resultBody");
+    const calcBtn = document.getElementById("calcBtn");
+    const clearBtn = document.getElementById("clearBtn");
+    const startDateInput = document.getElementById("startDate");
+
+    // Set default start date = tomorrow
+    (function initStartDate() {
+      const today = new Date();
+      const tomorrow = new Date(today.getTime() + 24 * 60 * 60 * 1000);
+      startDateInput.value = tomorrow.toISOString().slice(0, 10);
+    })();
+
+    // Build rainfall input rows
+    function buildRainRows() {
+      rainTableBody.innerHTML = "";
+      for (let i = 0; i < 7; i++) {
+        const tr = document.createElement("tr");
+
+        const dayCell = document.createElement("td");
+        dayCell.textContent = `Day ${i + 1}`;
+
+        const dateCell = document.createElement("td");
+        dateCell.dataset.dateCell = i.toString();
+
+        const rainCell = document.createElement("td");
+        const input = document.createElement("input");
+        input.type = "number";
+        input.step = "0.1";
+        input.min = "0";
+        input.value = "0";
+        input.style.width = "100%";
+        input.dataset.rainInput = i.toString();
+        rainCell.appendChild(input);
+
+        tr.appendChild(dayCell);
+        tr.appendChild(dateCell);
+        tr.appendChild(rainCell);
+        rainTableBody.appendChild(tr);
+      }
+      updateDateCells();
+    }
+
+    function updateDateCells() {
+      const baseDateStr = startDateInput.value;
+      if (!baseDateStr) return;
+      const baseDate = new Date(baseDateStr + "T00:00:00");
+      const cells = rainTableBody.querySelectorAll("[data-date-cell]");
+      cells.forEach((cell) => {
+        const idx = parseInt(cell.dataset.dateCell, 10);
+        const d = new Date(baseDate.getTime() + idx * 24 * 60 * 60 * 1000);
+        cell.textContent = d.toISOString().slice(0, 10);
+      });
+    }
+
+    startDateInput.addEventListener("change", updateDateCells);
+
+    buildRainRows();
+
+    function getStatus(rwi) {
+      if (rwi >= CLOSED_THRESHOLD) return { label: "Likely CLOSED", class: "chip chip-closed" };
+      if (rwi >= RISK_THRESHOLD) return { label: "Risk of closure", class: "chip chip-risk" };
+      return { label: "Open", class: "chip chip-open" };
+    }
+
+    function calculate() {
+      const rwiStartVal = parseFloat(document.getElementById("rwiStart").value || "0");
+      const baseDateStr = startDateInput.value;
+      if (!baseDateStr) {
+        alert("Please select a start date for Day 1.");
+        return;
+      }
+      const baseDate = new Date(baseDateStr + "T00:00:00");
+
+      let rwi = isFinite(rwiStartVal) ? rwiStartVal : 0;
+      resultBody.innerHTML = "";
+
+      for (let i = 0; i < 7; i++) {
+        const rainInput = document.querySelector(`input[data-rain-input="${i}"]`);
+        const rainVal = parseFloat(rainInput.value.replace(",", ".") || "0");
+        const rain = isFinite(rainVal) && rainVal >= 0 ? rainVal : 0;
+
+        rwi = DECAY * rwi + rain;
+
+        const status = getStatus(rwi);
+
+        const tr = document.createElement("tr");
+
+        const dayCell = document.createElement("td");
+        dayCell.textContent = `Day ${i + 1}`;
+
+        const dateCell = document.createElement("td");
+        const d = new Date(baseDate.getTime() + i * 24 * 60 * 60 * 1000);
+        dateCell.textContent = d.toISOString().slice(0, 10);
+
+        const rainCell = document.createElement("td");
+        rainCell.className = "num";
+        rainCell.textContent = rain.toFixed(1);
+
+        const rwiCell = document.createElement("td");
+        rwiCell.className = "num";
+        rwiCell.textContent = rwi.toFixed(1);
+
+        const statusCell = document.createElement("td");
+        const span = document.createElement("span");
+        span.className = status.class;
+        span.textContent = status.label;
+        statusCell.appendChild(span);
+
+        tr.appendChild(dayCell);
+        tr.appendChild(dateCell);
+        tr.appendChild(rainCell);
+        tr.appendChild(rwiCell);
+        tr.appendChild(statusCell);
+
+        resultBody.appendChild(tr);
+      }
+    }
+
+    function clearRainfall() {
+      const inputs = document.querySelectorAll("input[data-rain-input]");
+      inputs.forEach((input) => {
+        input.value = "0";
+      });
+      resultBody.innerHTML = "";
+    }
+
+    calcBtn.addEventListener("click", calculate);
+    clearBtn.addEventListener("click", clearRainfall);
+  </script>
+</body>
+</html>
